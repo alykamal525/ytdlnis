@@ -20,16 +20,18 @@ jobs:
           distribution: 'corretto'
           cache: 'gradle'
 
-      - name: Create signing key
+      - name: Restore signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.LOKA_KEYSTORE_B64 }}
+          KEYSTORE_PW: ${{ secrets.LOKA_KEYSTORE_PASSWORD }}
         run: |
-          PW=$(openssl rand -hex 16)
-          keytool -genkeypair -keystore "$GITHUB_WORKSPACE/app/loka.jks" -alias loka -keyalg RSA -keysize 2048 -validity 10000 -storepass "$PW" -keypass "$PW" -dname "CN=Loka Downloader"
           touch local.properties
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$GITHUB_WORKSPACE/app/loka.jks"
           {
             echo "signingConfig.storeFile=loka.jks"
-            echo "signingConfig.storePassword=$PW"
+            echo "signingConfig.storePassword=$KEYSTORE_PW"
             echo "signingConfig.keyAlias=loka"
-            echo "signingConfig.keyPassword=$PW"
+            echo "signingConfig.keyPassword=$KEYSTORE_PW"
           } > keystore.properties
           chmod +x gradlew
 
