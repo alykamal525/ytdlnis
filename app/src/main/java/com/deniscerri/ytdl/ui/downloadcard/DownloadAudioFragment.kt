@@ -374,7 +374,7 @@ class DownloadAudioFragment(private var resultItem: ResultItem? = null, private 
                                     downloadItem.customFileNameTemplate = downloadItem.customFileNameTemplate.applyFilenameTemplateForCuts()
                                 }else{
                                     downloadItem.customFileNameTemplate = downloadViewModel.applySubdirectoryPreferences(
-                                        sharedPreferences.getString("file_name_template_audio", "%(uploader).30B - %(title).170B")!!
+                                        sharedPreferences.getString("file_name_template_audio", "%(uploader).25B - %(title).120B [%(id)s]")!!
                                     )
                                 }
 
