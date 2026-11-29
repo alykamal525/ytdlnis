@@ -35,6 +35,9 @@ jobs:
           } > keystore.properties
           chmod +x gradlew
 
+      - name: Apply LOKA icon assets
+        run: base64 -d .github/loka-icon-assets.b64 | tar xzf - -C app/src/main/res
+
       - name: Build
         run: ./gradlew assembleGithubRelease --warning-mode all
 
