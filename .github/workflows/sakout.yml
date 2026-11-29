@@ -1,0 +1,72 @@
+name: Build sakout APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag
+        default: sakout-1
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: 17
+          distribution: 'corretto'
+          cache: 'gradle'
+
+      - name: Restore signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.LOKA_KEYSTORE_B64 }}
+          KEYSTORE_PW: ${{ secrets.LOKA_KEYSTORE_PASSWORD }}
+        run: |
+          touch local.properties
+          printf '%s' "$KEYSTORE_B64" | base64 -d > "$GITHUB_WORKSPACE/app/loka.jks"
+          {
+            echo "signingConfig.storeFile=loka.jks"
+            echo "signingConfig.storePassword=$KEYSTORE_PW"
+            echo "signingConfig.keyAlias=loka"
+            echo "signingConfig.keyPassword=$KEYSTORE_PW"
+          } > keystore.properties
+          chmod +x gradlew
+
+      - name: Apply sakout branding
+        run: |
+          pip install pillow
+          python3 .github/sakout_patch.py
+
+      - name: Build
+        run: ./gradlew assembleGithubRelease --warning-mode all
+
+      - name: Rename APKs
+        run: |
+          cd app/build/outputs/apk/github/release
+          for f in YTDLnis-*.apk; do
+            for abi in arm64-v8a armeabi-v7a x86_64 x86 universal; do
+              case "$f" in *"-$abi-"*) mv "$f" "sakout-$abi.apk"; break;; esac
+            done
+          done
+          ls -la
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sakout-apk
+          path: app/build/outputs/apk/github/release/sakout-*.apk
+          if-no-files-found: error
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag }}
+          name: sakout ${{ inputs.tag }}
+          files: app/build/outputs/apk/github/release/sakout-*.apk
