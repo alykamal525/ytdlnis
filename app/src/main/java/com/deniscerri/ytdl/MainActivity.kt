@@ -30,6 +30,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.navigation.NavController
 import androidx.navigation.fragment.NavHostFragment
 import androidx.navigation.fragment.findNavController
+import androidx.navigation.ui.NavigationUI
 import androidx.navigation.ui.setupWithNavController
 import androidx.preference.PreferenceManager
 import com.anggrayudi.storage.file.getAbsolutePath
@@ -160,6 +161,16 @@ class MainActivity : BaseActivity() {
             val showingDownloadQueue = NavbarUtil.getNavBarItems(this@MainActivity).any { n -> n.itemId == R.id.downloadQueueMainFragment && n.isVisible }
 
             setupWithNavController(navController)
+
+            setOnItemSelectedListener { item ->
+                if (item.itemId == R.id.moreFragment) {
+                    startActivity(Intent(this@MainActivity, SettingsActivity::class.java))
+                    false
+                } else {
+                    NavigationUI.onNavDestinationSelected(item, navController)
+                }
+            }
+
             setOnItemReselectedListener {
                 when (it.itemId) {
                     R.id.homeFragment -> {
